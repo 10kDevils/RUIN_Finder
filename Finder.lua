@@ -1025,20 +1025,23 @@ local function buildBoard(panel)
     refresh()
 end
 
--- Finder's page: Board (the LFG board), Where (members by zone, joining a
+-- Finder's page: Board (the LFG board), Flags (players RUIN warns about), Where (members by zone, joining a
 -- member, marks) and Timers (world bosses and buffs). Where needs RUIN Core 0.4.3.
 local function buildPage(panel)
     local names = { "Board" }
+    if ns.Flags then names[#names + 1] = "Flags" end
     if ns.Where then names[#names + 1] = "Where" end
     names[#names + 1] = "Timers"
     ui.tabs = W.SubTabs(panel, names, function(_, name)
-        if name == "Where" then ns.Where.Refresh()
+        if name == "Flags" then ns.Flags.Refresh()
+        elseif name == "Where" then ns.Where.Refresh()
         elseif name == "Timers" then ns.Timers.Refresh()
         else refresh() end
     end)
     for i, name in ipairs(names) do
         local page = ui.tabs.pages[i]
         if name == "Board" then buildBoard(page)
+        elseif name == "Flags" then ns.Flags.Build(page)
         elseif name == "Where" then ns.Where.Build(page)
         else ns.Timers.Build(page) end
     end
@@ -1063,6 +1066,7 @@ function M:OnEnable()
     ns.Timers.Init(self, RUIN_FinderDB)
     if ns.Where then ns.Where.Init(self, db) end
     if ns.Join then ns.Join.Init(self, db) end
+    if ns.Flags then ns.Flags.Init(self, db, RUIN_FinderDB) end
 
     self:Listen("BEACON", "OnBeacon")
     self:Listen("ASK", "OnAsk")
@@ -1159,6 +1163,17 @@ SlashCmdList.RUINFINDER = function(msg)
             for _, sp in ipairs(ns.Where.TAG_SPOTS) do keys[#keys + 1] = sp.key end
             M:Print("/finder tag " .. table.concat(keys, " | ") .. " | move | lock")
         end
+    elseif cmd == "flag" and ns.Flags then
+        -- /finder flag <ninja|quitter|scrub|toxic> [what happened]: the player you target
+        local tag, note = rest:match("^(%S*)%s*(.*)$")
+        if not (UnitExists and UnitExists("target") and UnitIsPlayer and UnitIsPlayer("target")) or not ns.Flags.TAGS then
+            return M:Print("Target the player, then /finder flag ninja|quitter|scrub|toxic (what happened).")
+        end
+        local name = GetUnitName("target", true)
+        local ok, err = ns.Flags.Add(name, tag, note)
+        M:Print(ok and ("Flagged " .. R.Util.ShortName(name) .. " as " .. tag .. " for RUIN.") or err)
+    elseif cmd == "flags" then
+        M:OpenTab(); M:SelectSubTab("Flags")
     elseif cmd == "badge" then
         db.badge = not db.badge
         updateBadge()

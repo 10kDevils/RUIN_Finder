@@ -2,6 +2,10 @@
 
 Versioning: the third number counts the meaningful changes made since the second number last went up.
 
+## Unreleased
+
+- **Flags.** Mark someone you grouped with as a Ninja, Quitter, Scrub or Toxic, and the whole org sees it. When you join a party or raid with a flagged player you're told in chat, in a window, with a sound for each tag, or all three, and their party/raid frame glows: yellow for Ninja, purple for Quitter, red for Scrub, green for Toxic. Settings and the list are on the new Flags tab between Board and Where; `/finder flag <tag> [note]` flags your target.
+
 ## 0.9.1
 
 - Version matched to the rest of the RUIN suite; no changes.

@@ -13,5 +13,6 @@
 Lists.lua
 Timers.lua
 Join.lua
+Flags.lua
 Where.lua
 Finder.lua
