@@ -334,6 +334,9 @@ function M:OnBeacon(d, sender)
     refresh()
 end
 
+-- a member's listing on the board, by GUID (for the QA simulation and other addons)
+function M.BoardEntry(guid) return board[guid] end
+
 -- Someone just came online and wants the current board.
 function M:OnAsk(_, sender)
     if ns.Timers and sender then ns.Timers.Share() end
