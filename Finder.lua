@@ -223,14 +223,8 @@ local function updateStatusLine()
 end
 
 -- Muster events as board rows: every upcoming event of the activity you
--- picked, and other events in the next two days that still need players.
+-- picked (and only those).
 local MUSTER_ACTIVITY = { Raid = "Raid", Dungeon = "Dungeon", PvP = "PvP", Leveling = "Questing", Social = "Social" }
-local SOON = 48 * 3600
-local function anyOpen(open)
-    if type(open) ~= "table" then return false end
-    for _, n in pairs(open) do if (tonumber(n) or 0) > 0 then return true end end
-    return false
-end
 local function musterRows()
     local mu = R:GetModule("Muster")
     if not mu then return {} end
@@ -238,13 +232,11 @@ local function musterRows()
     if mu.GetUpcoming then ok, list = pcall(mu.GetUpcoming, mu)
     elseif mu.GetOpenSlots then ok, list = pcall(mu.GetOpenSlots, mu) end
     if not ok or type(list) ~= "table" then return {} end
-    local rows, now = {}, GetServerTime()
+    local rows = {}
     for _, s in ipairs(list) do
         local kind = MUSTER_ACTIVITY[s.kind] or "Social"
-        local yours = kind == db.activity
-        local wanted = anyOpen(s.open) and (tonumber(s.at) or 0) - now <= SOON
-        if (filter == "All" or filter == kind) and (yours or wanted) then
-            rows[#rows + 1] = { muster = s, a = kind, name = s.by or "?", t = GetTime(), match = yours }
+        if kind == db.activity and (filter == "All" or filter == kind) then
+            rows[#rows + 1] = { muster = s, a = kind, name = s.by or "?", t = GetTime(), match = true }
         end
     end
     return rows
