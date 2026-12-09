@@ -222,21 +222,35 @@ local function updateStatusLine()
     end
 end
 
--- Muster events that still need players, as board rows.
+-- Muster events as board rows: every upcoming event of the activity you
+-- picked, and other events in the next two days that still need players.
+local MUSTER_ACTIVITY = { Raid = "Raid", Dungeon = "Dungeon", PvP = "PvP", Leveling = "Questing", Social = "Social" }
+local SOON = 48 * 3600
+local function anyOpen(open)
+    if type(open) ~= "table" then return false end
+    for _, n in pairs(open) do if (tonumber(n) or 0) > 0 then return true end end
+    return false
+end
 local function musterRows()
     local mu = R:GetModule("Muster")
-    if not mu or not mu.GetOpenSlots then return {} end
-    local ok, slots = pcall(mu.GetOpenSlots, mu)
-    if not ok or type(slots) ~= "table" then return {} end
-    local rows = {}
-    for _, s in ipairs(slots) do
-        local kind = s.kind == "Raid" and "Raid" or (s.kind == "Dungeon" and "Dungeon" or (s.kind == "PvP" and "PvP" or "Social"))
-        if filter == "All" or filter == kind then
-            rows[#rows + 1] = { muster = s, a = kind, name = s.by or "?", t = GetTime() }
+    if not mu then return {} end
+    local ok, list
+    if mu.GetUpcoming then ok, list = pcall(mu.GetUpcoming, mu)
+    elseif mu.GetOpenSlots then ok, list = pcall(mu.GetOpenSlots, mu) end
+    if not ok or type(list) ~= "table" then return {} end
+    local rows, now = {}, GetServerTime()
+    for _, s in ipairs(list) do
+        local kind = MUSTER_ACTIVITY[s.kind] or "Social"
+        local yours = kind == db.activity
+        local wanted = anyOpen(s.open) and (tonumber(s.at) or 0) - now <= SOON
+        if (filter == "All" or filter == kind) and (yours or wanted) then
+            rows[#rows + 1] = { muster = s, a = kind, name = s.by or "?", t = GetTime(), match = yours }
         end
     end
     return rows
 end
+
+M.MusterRows = function() return musterRows() end
 
 local focusName, focusUntil = nil, 0   -- a listing opened from a chat link
 local function isFocus(e)
@@ -573,9 +587,13 @@ local function joinEvent(s)
     local mu = R:GetModule("Muster")
     if not mu then return end
     local role
-    if db.tank and (s.open.T or 0) > 0 then role = "T"
-    elseif db.healer and (s.open.H or 0) > 0 then role = "H"
-    elseif db.dps and (s.open.D or 0) > 0 then role = "D" end
+    local open = s.open
+    if type(open) ~= "table" then
+        -- the event asks for no particular roles: your first ticked one
+        role = (db.tank and "T") or (db.healer and "H") or "D"
+    elseif db.tank and (open.T or 0) > 0 then role = "T"
+    elseif db.healer and (open.H or 0) > 0 then role = "H"
+    elseif db.dps and (open.D or 0) > 0 then role = "D" end
     if not role then
         M:Print("None of your roles (Tank / Healer / DPS boxes) is open for " .. s.title .. ". Opening Muster.")
         mu:OpenTab()
@@ -965,19 +983,25 @@ local function buildBoard(panel)
             local s = e.muster
             local open = {}
             for _, r in ipairs({ "T", "H", "D" }) do
-                if (s.open[r] or 0) > 0 then open[#open + 1] = s.open[r] .. W.RoleIcon(r) end
+                if type(s.open) == "table" and (s.open[r] or 0) > 0 then open[#open + 1] = s.open[r] .. W.RoleIcon(r) end
             end
-            row.text:SetText(("%sMuster|r  %s%s|r  %s  %s%s|r  needs %s"):format(W.AddonHex and W.AddonHex("Muster") or "|cffd9622b", C.white, s.title, s.kind or "",
-                C.gold, date("%a %H:%M", s.at), table.concat(open, " ")))
-            row.wsp:SetText("Sign up")
+            local state = #open > 0 and ("needs " .. table.concat(open, " "))
+                or (type(s.open) == "table" and (C.dim .. "full|r") or (C.dim .. "sign-ups open|r"))
+            if s.mine then state = C.good .. "signed up|r" .. (#open > 0 and ("  ·  needs " .. table.concat(open, " ")) or "") end
+            row.text:SetText(("%sMuster|r  %s%s|r  %s  %s%s|r  %s"):format(W.AddonHex and W.AddonHex("Muster") or "|cffd9622b", C.white, s.title, s.kind or "",
+                C.gold, date("%a %H:%M", s.at), state))
+            row.wsp:SetText(s.mine and "Open" or "Sign up")
             row.wsp:SetWidth(66)
             if W.LinkTo then W.LinkTo(row.wsp, "Muster") end
             row.wsp:Show()
             row.inv:Hide()
-            row.wsp:SetScript("OnClick", function() joinEvent(s) end)
+            row.wsp:SetScript("OnClick", function()
+                local mu = R:GetModule("Muster")
+                if s.mine then if mu then mu:OpenTab() end else joinEvent(s) end
+            end)
             row.tip = function(tip)
                 tip:AddLine(s.title, 0.85, 0.38, 0.17)
-                tip:AddLine("A RUIN Muster event that still needs players. Sign up uses the first role you ticked that is open.", 1, 1, 1, true)
+                tip:AddLine("A RUIN Muster event. Sign up uses the first role you ticked that is open.", 1, 1, 1, true)
             end
             return
         end

@@ -2,6 +2,10 @@
 
 Versioning: the third number counts the meaningful changes made since the second number last went up.
 
+## Unreleased
+
+- **Muster events for your activity.** Every upcoming Muster event of the activity you picked now shows on the board (a Leveling event for Questing), however far out and whether or not it still needs players. Events of other activities still show when they need players in the next two days. Rows say when an event is full or you're already signed up.
+
 ## 0.9.5
 
 - Version matched to the rest of the RUIN suite.
