@@ -2,7 +2,7 @@
 
 Versioning: the third number counts the meaningful changes made since the second number last went up.
 
-## Unreleased
+## 0.9.7
 
 - Your own Finder links and listing use your full name, so others' RUIN recognizes them as yours.
 
