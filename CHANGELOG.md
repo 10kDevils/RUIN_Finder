@@ -2,6 +2,10 @@
 
 Versioning: the third number counts the meaningful changes made since the second number last went up.
 
+## Unreleased
+
+- Your own Finder links and listing use your full name, so others' RUIN recognizes them as yours.
+
 ## 0.9.6
 
 - **Muster events for your activity.** Every upcoming Muster event of the activity you picked now shows on the board (a Leveling event for Questing), however far out and whether or not it still needs players; events of other activities don't show. Rows say when an event is full or you're already signed up.

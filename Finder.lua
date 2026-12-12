@@ -289,7 +289,7 @@ local function refresh()
     -- Your own listing goes first, so you can see exactly what others see.
     if db.looking then
         local me = buildBeacon()
-        me.name, me.t, me.self = UnitName("player"), GetTime(), true
+        me.name, me.t, me.self = ((R.PlayerName and R:PlayerName()) or UnitName("player")), GetTime(), true
         table.insert(items, 1, me)
     end
     -- a listing opened from a chat link goes above everything
@@ -703,7 +703,7 @@ local function listingSummary()
 end
 
 function M.ListingLinkText()
-    return ("[RUIN Finder: %s - %s]"):format(UnitName("player") or "?", listingSummary())
+    return ("[RUIN Finder: %s - %s]"):format((R.PlayerName and R:PlayerName()) or UnitName("player") or "?", listingSummary())
 end
 
 local function linkListing()
@@ -737,7 +737,7 @@ end
 local function chatFilter(_, event, msg, author, ...)
     if type(msg) ~= "string" or (issecretvalue and (issecretvalue(msg) or issecretvalue(author))) then return false end
     -- a whisper you sent names its recipient as the author: the link is yours
-    local who = (type(event) == "string" and event:find("_INFORM$")) and UnitName("player") or author
+    local who = (type(event) == "string" and event:find("_INFORM$")) and ((R.PlayerName and R:PlayerName()) or UnitName("player")) or author
     if type(who) ~= "string" or who == "" or event == "CHAT_MSG_BN_WHISPER" then return false end
     local out = M.LinkifyChat(msg, who)
     if out ~= msg then return false, out, author, ... end
@@ -752,7 +752,7 @@ function M.OpenLinkedListing(name)
     M:OpenTab()
     M:SelectSubTab("Board")
     local found = false
-    if R.SameName and R:SameName(name, UnitName("player") or "") then found = db.looking end
+    if R.SameName and R:SameName(name, ((R.PlayerName and R:PlayerName()) or UnitName("player")) or "") then found = db.looking end
     for _, e in pairs(board) do if isFocus(e) then found = true end end
     refresh()
     if ui.list and ui.list.frame and ui.list.frame.SetVerticalScroll then pcall(ui.list.frame.SetVerticalScroll, ui.list.frame, 0) end
