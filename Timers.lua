@@ -52,7 +52,7 @@ function Timers.Set(key, minutesFromNow)
     else
         rec.last, rec.plan = now(), nil
     end
-    rec.by, rec.t, rec.warned = UnitName("player"), now(), nil
+    rec.by, rec.t, rec.warned = R:GetPlayer().name, now(), nil
     db.timers[key] = rec
     send(rec, key)
     M:Print(rec.plan and ("%s dropping in %d min, RUIN told."):format(t.label, minutesFromNow)

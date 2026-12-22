@@ -186,15 +186,16 @@ function Flags.Share()
     C_Timer.After(6 + math.random() * 12, function()
         sharePending = false
         if lastHeard >= asked then return end
-        local n = 0
+        local list = {}
         for _, e in pairs(store()) do
             for _, f in pairs(e.by or {}) do
-                if n < 120 and now() - (f.t or 0) <= KEEP then
-                    n = n + 1
-                    M:Send("FLAG", { p = e.name, by = f.by, tag = f.tag, t = f.t, note = f.note, del = f.del }, "ORG", nil, R.PRIORITY.BULK)
+                if now() - (f.t or 0) <= KEEP then
+                    list[#list + 1] = { p = e.name, by = f.by, tag = f.tag, t = f.t, note = f.note, del = f.del }
                 end
             end
         end
+        table.sort(list, function(a, b) return (a.t or 0) > (b.t or 0) end)        -- the newest, when there are many
+        for i = 1, math.min(120, #list) do M:Send("FLAG", list[i], "ORG", nil, R.PRIORITY.BULK) end
     end)
 end
 

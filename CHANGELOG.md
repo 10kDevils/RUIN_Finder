@@ -2,6 +2,11 @@
 
 Versioning: the third number counts the meaningful changes made since the second number last went up.
 
+## 0.9.8
+
+- When there are more flags than fit one catch-up, the newest go first. World timers you mark carry your full name.
+- When someone who asked to join gets into your group, their request goes and the role they asked for is counted, also when the game gives only the first word of their name.
+
 ## 0.9.7
 
 - Your own Finder links and listing use your full name, so others' RUIN recognizes them as yours.

@@ -13,7 +13,7 @@ end
 local W = R.Widgets
 local C = W.COLORS
 
-local M = R:RegisterModule("Finder", { version = "0.9.7" })
+local M = R:RegisterModule("Finder", { version = "0.9.8" })
 ns.Finder = M
 M.UI = nil      -- set once the page is built (tests look at it)
 
@@ -439,9 +439,9 @@ end
 M.Requests = function() return requests end
 
 local function dropRequest(name)
-    local short = R.Util.ShortName(name or "")
+    -- (either spelling: a group unit may say "Asterion" for "Asterion Sumarr")
     for i = #requests, 1, -1 do
-        if R.Util.ShortName(requests[i].name) == short then table.remove(requests, i) end
+        if R:SameName(requests[i].name, name or "") then table.remove(requests, i) end
     end
 end
 
@@ -521,7 +521,8 @@ end
 local function roleOf(guid, m)
     local assigned = UnitGroupRolesAssigned and UnitGroupRolesAssigned(m.unit)
     if assigned and KEY[assigned] then return KEY[assigned] end
-    local asked = m.name and pendingRoles[R.Util.ShortName(m.name)]
+    local asked
+    for n, role in pairs(pendingRoles) do if m.name and R:SameName(n, m.name) then asked = role end end
     if asked then return KEY[asked] end
     local e = board[guid]
     if e then
